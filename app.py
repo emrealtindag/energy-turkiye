@@ -635,6 +635,20 @@ baseline_df = fetch_generation_data(win_start, win_end)
 ci_data = calculate_grid_carbon_intensity(baseline_df) if calculate_grid_carbon_intensity is not None else None
 clean_df = baseline_df.copy()
 
+latest_data_ts = None
+if baseline_df is not None and not baseline_df.empty and "timestamp" in baseline_df.columns:
+    _b_ts = pd.to_datetime(baseline_df["timestamp"], errors="coerce").dropna()
+    if not _b_ts.empty:
+        if _b_ts.dt.tz is not None:
+            _b_ts = _b_ts.dt.tz_convert("Europe/Istanbul")
+        latest_data_ts = _b_ts.max()
+
+freshness_pill_html = (
+    f'<span class="status-pill">Veri Güncelliği: {ts_label(latest_data_ts)} (TSİ)</span>'
+    if latest_data_ts is not None
+    else ""
+)
+
 col_lang_spacer, col_lang_bar = st.columns([5.2, 1.1])
 with col_lang_bar:
     st.segmented_control(
@@ -646,14 +660,17 @@ with col_lang_bar:
     )
 
 st.markdown(
-    """
+    f"""
     <div class="hero">
         <div class="hero-top">
             <div style="display:flex; align-items:center; gap:8px;">
                 <span style="display:inline-block; width:10px; height:10px; background:#10B981; border-radius:50%; box-shadow:0 0 8px #10B981;"></span>
                 <span class="eyebrow">YENİLENEBİLİR ENERJİ İZLEME PLATFORMU · ENERJİ NABZI</span>
             </div>
-            <span class="status-pill"><i></i>EPİAŞ Gerçek Verisi · Canlı API</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                {freshness_pill_html}
+                <span class="status-pill"><i></i>EPİAŞ Gerçek Verisi · Canlı API</span>
+            </div>
         </div>
         <h1>Türkiye Rüzgar ve Güneş Enerjisi İzleme ve Yapay Zeka ile Tahmin Platformu</h1>
         <p>Saatlik üretimi, bölgesel hava durumunu, rüzgar + güneş payını, yapay zeka üretim tahminlerini ve tepe üretim saatlerini tek bir ekranda inceleyin.</p>
@@ -888,8 +905,9 @@ with tab_grid:
                 start_date, end_date = win_start, win_end
                 day_count = (win_end - win_start).days + 1
             elif period == "Yıllık (365 Gün)":
-                start_date, end_date = full_start, full_end
-                day_count = (full_end - full_start).days + 1
+                start_date = max(full_start, win_end - timedelta(days=364))
+                end_date = win_end
+                day_count = (end_date - start_date).days + 1
             else:
                 col_s, col_e = st.columns(2)
                 with col_s:
@@ -898,17 +916,7 @@ with tab_grid:
                     end_date = st.date_input("Bitiş", value=win_end, min_value=full_start, max_value=full_end)
                 day_count = (end_date - start_date).days + 1 if end_date >= start_date else 0
 
-            hours_count = day_count * 24
-            st.markdown(
-                f"""
-                <div class="active-range-badge">
-                    <span class="range-indicator"></span>
-                    <span><b>Seçili Aralık:</b> {date_label(start_date)} — {date_label(end_date)}</span>
-                    <span class="range-hours-pill">{day_count} Gün · {hours_count} Saat</span>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            range_badge_slot = st.empty()
 
         with col_meta:
             st.markdown(
@@ -976,6 +984,19 @@ with tab_grid:
 
     for col in COLS:
         clean_df[col] = pd.to_numeric(clean_df[col], errors="coerce")
+
+    actual_hours_count = len(clean_df)
+    with range_badge_slot:
+        st.markdown(
+            f"""
+            <div class="active-range-badge">
+                <span class="range-indicator"></span>
+                <span><b>Seçili Aralık:</b> {date_label(start_date)} — {date_label(end_date)}</span>
+                <span class="range-hours-pill">{day_count} Gün · {actual_hours_count} Saat</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     wind_nans = int(clean_df["wind_mwh"].isna().sum())
     solar_nans = int(clean_df["solar_mwh"].isna().sum())

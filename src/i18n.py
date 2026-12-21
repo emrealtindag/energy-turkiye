@@ -67,6 +67,7 @@ EXACT_MAP = {
 
 SUBSTRING_REPLACEMENTS = [
     ("YENİLENEBİLİR ENERJİ İZLEME PLATFORMU · ENERJİ NABZI", "RENEWABLE ENERGY MONITORING PLATFORM · ENERGY PULSE"),
+    ("Veri Güncelliği:", "Data Freshness:"),
     ("EPİAŞ Gerçek Verisi · Canlı API", "EPİAŞ Real-Time Data · Live API"),
     ("Türkiye Rüzgar ve Güneş Enerjisi İzleme ve Yapay Zeka ile Tahmin Platformu", "Türkiye Wind & Solar Energy Monitoring and AI Forecasting Platform"),
     ("Saatlik üretimi, bölgesel hava durumunu, rüzgar + güneş payını, yapay zeka üretim tahminlerini ve tepe üretim saatlerini tek bir ekranda inceleyin.", "Monitor hourly generation, regional weather patterns, wind + solar grid share, AI production forecasts, and peak generation hours on a single screen."),
